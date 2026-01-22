@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Kutu Buku AI</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #121212;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .chat {
+            width: 450px;
+            max-height: 90vh;
+            background: #1e1e1e;
+            border-radius: 12px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            padding: 15px;
+            background: #333;
+            text-align: center;
+            font-weight: bold;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 10px;
+            overflow-y: auto;
+        }
+
+        .msg-user, .msg-ai {
+            margin: 6px 0;
+            display: flex;
+        }
+
+        .msg-user span, .msg-ai span {
+            padding: 8px 12px;
+            border-radius: 12px;
+            max-width: 75%;
+            word-wrap: break-word;
+        }
+
+        .msg-user {
+            justify-content: flex-end;
+        }
+
+        .msg-user span {
+            background: #4caf50;
+        }
+
+        .msg-ai {
+            justify-content: flex-start;
+        }
+
+        .msg-ai span {
+            background: #2c2c2c;
+        }
+
+        .input-box {
+            display: flex;
+            border-top: 1px solid #444;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            outline: none;
+            background: #1e1e1e;
+            color: #fff;
+        }
+
+        button {
+            padding: 12px 18px;
+            border: none;
+            background: #4caf50;
+            color: white;
+            cursor: pointer;
+        }
+
+        .reset-btn {
+            background: #f44336;
+            width: 100%;
+            border-radius: 0 0 12px 12px;
+            padding: 10px;
+            cursor: pointer;
+            text-align: center;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat">
+    <div class="header">📚 Kutu Buku AI</div>
+    <div class="messages" id="messages"></div>
+
+    <div class="input-box">
+        <input id="input" placeholder="Tanya soal buku..." onkeydown="if(event.key==='Enter') send()">
+        <button onclick="send()">Kirim</button>
+    </div>
+    <div class="reset-btn" onclick="resetChat()">Reset Chat</div>
+</div>
+
+<script>
+let chatHistory = [];
+
+async function send() {
+    const input = document.getElementById("input");
+    const text = input.value.trim();
+    if (!text) return;
+
+    const messages = document.getElementById("messages");
+
+    // tampilkan user
+    messages.innerHTML += `<div class="msg-user"><span>${text}</span></div>`;
+
+    // tampilkan animasi AI sedang ngetik
+    messages.innerHTML += `<div class="msg-ai" id="loading"><span>AI sedang mengetik...</span></div>`;
+    messages.scrollTop = messages.scrollHeight;
+
+    input.value = "";
+    chatHistory.push({role: "user", content: text});
+
+    try {
+        const res = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: text })
+        });
+
+        const data = await res.json();
+        document.getElementById("loading").remove();
+
+        // tampilkan jawaban AI
+        messages.innerHTML += `<div class="msg-ai"><span>${data.reply.replace(/\n/g, "<br>")}</span></div>`;
+        messages.scrollTop = messages.scrollHeight;
+
+        chatHistory.push({role: "ai", content: data.reply});
+    } catch (err) {
+        document.getElementById("loading").remove();
+        messages.innerHTML += `<div class="msg-ai"><span>❌ Error: ${err}</span></div>`;
+        messages.scrollTop = messages.scrollHeight;
+    }
+}
+
+// reset chat di frontend + optional backend
+function resetChat() {
+    chatHistory = [];
+    document.getElementById("messages").innerHTML = "";
+    fetch("/reset");
+}
+</script>
+
+</body>
+</html>
